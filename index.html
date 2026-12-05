@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Bravo One</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="description" content="Bravo One: battle royale 3D ciberpunk bajo la lluvia para navegador de escritorio y móvil, con modos Forja y Asalto.">
+<meta property="og:title" content="Bravo One">
+<meta property="og:description" content="Bravo One: battle royale 3D ciberpunk bajo la lluvia para navegador de escritorio y móvil, con modos Forja y Asalto.">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#05070d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bravo One">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" type="image/svg+xml" href="/icon.svg">
+<link rel="stylesheet" href="/css/style.css">
+<link rel="preload" as="image" href="/assets/ui/menu.jpg">
+<script type="importmap">{ "imports": { "three": "/vendor/three.module.js" } }</script>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="hud" class="hidden">
+  <div id="rainfx" aria-hidden="true"><i></i><i></i></div>
+  <div id="grade"></div>
+  <div id="stormtint"></div>
+  <div id="vignette"></div>
+  <div id="shieldvig"></div>
+  <div id="enemybar"><div class="es"><i id="enemyshield"></i></div><div class="eh"><i id="enemyhealth"></i></div></div>
+  <div id="scope" class="hidden"><i class="sv"></i><i class="sh"></i><i class="sdot"></i></div>
+
+  <div id="compass" aria-hidden="true"><div id="compasstape"></div><b id="compassdeg">0</b></div>
+  <div id="zonewarn" role="status"><b>FUERA DE LA ZONA SEGURA</b><span id="zonedist"></span></div>
+  <div id="flybar" class="hidden"><b>MODO VUELO</b><span id="flyinfo"></span><em>rueda: velocidad · Mayús: turbo · Espacio/C: subir y bajar · P: salir</em></div>
+
+  <div id="dropbar" class="hidden">
+    <b>LANZAMIENTO</b><span id="dropinfo"></span>
+    <div id="dropmeter"><i id="dropfill"></i><u id="dropbrake"></u></div>
+    <em class="desktop-only"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> dirigir · <kbd>Mayús</kbd> picar · <kbd>Espacio</kbd> frenar</em>
+  </div>
+
+  <div id="banner" role="status" aria-live="polite"><b id="bannertitle"></b><span id="bannersub"></span></div>
+  <div id="killbanner" aria-hidden="true"><em id="killtag"></em><b id="killname"></b><span id="killcount"></span></div>
+
+  <div id="topleft">
+    <div id="mapframe"><canvas id="minimap" width="400" height="400"></canvas><i class="north">N</i></div>
+    <div id="biomename"></div>
+    <div id="zoneinfo"><i id="zonebar"></i><span id="zonelabel">Avanza en</span> <b id="zonetime">0:00</b></div>
+  </div>
+
+  <div id="topright">
+    <div class="stat"><b id="alive">–</b><span>EN PIE</span></div>
+    <div class="stat"><b id="kills">0</b><span>BAJAS</span></div>
+    <div class="stat level"><b id="difficultystat">Normal</b><span>NIVEL</span></div>
+  </div>
+  <div id="feed" aria-live="off"></div>
+  <div id="fps" class="hidden">0 FPS</div>
+
+  <div id="crosshair">
+    <i class="ch t"></i><i class="ch b"></i><i class="ch l"></i><i class="ch r"></i><i class="dot"></i>
+    <div id="hitmarker"></div>
+  </div>
+  <div id="action"><div id="reloadbar"><i></i></div><span id="actionlabel"></span></div>
+  <div id="dmgdir"></div>
+  <div id="prompt"></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <div id="vitals">
+    <div class="vital">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.3 8 11 4.6-1.7 8-6 8-11V5z"/></svg>
+      <div class="bar shield" id="shieldbar" title="Escudo"><i class="ghost" id="shieldghost"></i><i id="shieldfill"></i><span id="shieldnum"></span></div>
+    </div>
+    <div class="vital">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/></svg>
+      <div class="bar health" title="Integridad"><i class="ghost" id="healthghost"></i><i id="healthfill"></i><span id="healthnum"></span></div>
+    </div>
+    <div class="vital">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg>
+      <div class="bar stamina full" title="Energía"><i id="staminafill"></i></div>
+    </div>
+  </div>
+
+  <div id="loadout">
+    <div id="ammo"><b id="ammomag"></b><span id="ammores"></span></div>
+    <div id="weaponname"></div>
+    <div id="slots"></div>
+  </div>
+
+  <div id="buildbar" class="hidden">
+    <div class="piece" data-type="wall"><kbd>Q</kbd><span>Muro</span></div>
+    <div class="piece" data-type="ramp"><kbd>F</kbd><span>Rampa</span></div>
+    <div class="piece" data-type="floor"><kbd>Z</kbd><span>Suelo</span></div>
+    <div id="mats"><b id="matsnum"></b><span>PLACAS</span></div>
+  </div>
+
+  <div id="bag" class="hidden" role="dialog" aria-label="Inventario" aria-modal="false"></div>
+  <div id="floaters"></div>
+  <div id="keys"></div>
+</div>
+
+<!-- Controles táctiles estilo Fortnite / Free Fire (personalizables en Mandos) -->
+<div id="touch-hud" class="hidden" aria-label="Controles táctiles">
+  <div id="touch-look" aria-hidden="true"></div>
+
+  <div id="touch-top-actions" data-hud-item="topActions">
+    <button type="button" id="touch-bag" class="t-top-btn" aria-label="Abrir inventario">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6V4a4 4 0 0 1 8 0v2h3a2 2 0 0 1 2 2v11a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V8a2 2 0 0 1 2-2h3zm2 0h4V4a2 2 0 1 0-4 0v2z"/></svg>
+      <span>Mochila</span>
+    </button>
+    <button type="button" id="touch-pause" class="t-top-btn" aria-label="Pausa">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+      <span>Pausa</span>
+    </button>
+  </div>
+
+  <div id="touch-move" data-hud-item="move" aria-label="Joystick de movimiento">
+    <div id="touch-sprint-hint" aria-hidden="true">ESPRINT</div>
+    <div id="touch-knob" aria-hidden="true"></div>
+  </div>
+
+  <div id="touch-drop" data-hud-item="drop" class="hidden">
+    <button type="button" id="touch-dive" class="t-pill-btn">Caída rápida</button>
+    <button type="button" id="touch-brake" class="t-pill-btn accent">Frenar</button>
+  </div>
+
+  <div id="touch-fly" class="hidden">
+    <button type="button" id="touch-fly-up" class="t-pill-btn">Subir</button>
+    <button type="button" id="touch-fly-down" class="t-pill-btn">Bajar</button>
+  </div>
+
+  <div id="touch-build" data-hud-item="build" class="hidden" aria-label="Modo Forja">
+    <div class="t-build-mats"><b id="touch-matsnum">0</b><span>Placas</span></div>
+    <div class="t-build-row">
+      <button type="button" class="t-build-btn" data-build="wall" aria-label="Construir muro">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4V5zm2 2v4h5V7H6zm7 0v4h5V7h-5zm-7 6v4h12v-4H6z"/></svg>
+        <span>Muro</span>
+      </button>
+      <button type="button" class="t-build-btn" data-build="ramp" aria-label="Construir rampa">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18 19 6v12H3zm4.5-2H17V9.8L7.5 16z"/></svg>
+        <span>Rampa</span>
+      </button>
+      <button type="button" class="t-build-btn" data-build="floor" aria-label="Construir suelo">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9 12 5l9 4-9 4-9-4zm0 5 9 4 9-4v2l-9 4-9-4v-2z"/></svg>
+        <span>Suelo</span>
+      </button>
+      <button type="button" class="t-build-btn exit hidden" id="touch-build-exit" aria-label="Volver a armas">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4l5.6 5.6L5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6z"/></svg>
+        <span>Arma</span>
+      </button>
+    </div>
+  </div>
+
+  <div id="touch-combat">
+    <button type="button" id="touch-interact" data-hud-item="interact" class="hidden" aria-label="Recoger o abrir">
+      <span class="t-int-badge">E</span>
+      <span id="touch-interact-label">Recoger</span>
+    </button>
+    <button type="button" id="touch-jump" data-hud-item="jump" class="t-act-btn" aria-label="Saltar o trepar">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 5 11h4v8h6v-8h4z"/></svg>
+      <span>Saltar</span>
+    </button>
+    <button type="button" id="touch-ads" data-hud-item="ads" class="t-act-btn" aria-label="Apuntar con la mira">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 2h2v4h-2V2zm0 16h2v4h-2v-4zM2 11h4v2H2v-2zm16 0h4v2h-4v-2zm-6-4a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>
+      <span>Mira</span>
+    </button>
+    <button type="button" id="touch-crouch" data-hud-item="crouch" class="t-act-btn" aria-label="Agacharse o deslizarse">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20 5 13h4V5h6v8h4z"/></svg>
+      <span>Agachar</span>
+    </button>
+    <button type="button" id="touch-reload" data-hud-item="reload" class="t-act-btn" aria-label="Recargar arma">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.6 6.4A8 8 0 1 0 19.7 14h-2.1A6 6 0 1 1 16.2 7.8L13 11h7V4l-2.4 2.4z"/></svg>
+      <span>Recargar</span>
+    </button>
+    <button type="button" id="touch-fire" data-hud-item="fire" aria-label="Disparar o construir">
+      <svg class="ico-fire" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3h2v4.1A5 5 0 0 1 16.9 11H21v2h-4.1A5 5 0 0 1 13 16.9V21h-2v-4.1A5 5 0 0 1 7.1 13H3v-2h4.1A5 5 0 0 1 11 7.1V3zm1 6a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>
+      <svg class="ico-build" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h8v6H3V5zm10 0h8v6h-8V5zM3 13h8v6H3v-6zm10 0h8v6h-8v-6z"/></svg>
+      <span id="touch-fire-label">FUEGO</span>
+    </button>
+  </div>
+</div>
+
+<!-- Editor visual de mandos estilo Free Fire / PUBG -->
+<div id="hud-editor-bar" class="hidden" role="dialog" aria-label="Editor de mandos">
+  <div class="hud-ed-head">
+    <strong>MANDOS</strong>
+    <span id="hud-ed-orient">HORIZONTAL</span>
+    <em id="hud-ed-selected">Toca un botón</em>
+  </div>
+  <div class="hud-ed-sliders">
+    <label><span>Tamaño</span><output id="hud-ed-size-out">90 %</output><input id="hud-ed-size" type="range" min="65" max="150" step="5" value="90"></label>
+    <label><span>Opacidad</span><output id="hud-ed-alpha-out">90 %</output><input id="hud-ed-alpha" type="range" min="35" max="100" step="5" value="90"></label>
+  </div>
+  <div class="hud-ed-actions">
+    <button type="button" id="hud-ed-reset" class="t-ed-btn">Restablecer</button>
+    <button type="button" id="hud-ed-cancel" class="t-ed-btn">Cancelar</button>
+    <button type="button" id="hud-ed-save" class="t-ed-btn primary">Guardar</button>
+  </div>
+</div>
+
+<div id="offline-badge" class="hidden" role="status"><i></i><span>Sin conexión · Usando caché local</span></div>
+
+<div id="menu" class="overlay menu">
+  <div class="menu-art" aria-hidden="true"></div>
+  <div class="menu-flash" aria-hidden="true"></div>
+  <div class="menu-shade" aria-hidden="true"></div>
+  <div class="menu-rain" aria-hidden="true"><i></i><i></i></div>
+
+  <main class="menu-main">
+    <p class="kicker">Distrito Cero</p>
+    <h1 aria-label="BRAVO ONE"><span>BRAVO</span> <em data-text="ONE">ONE</em></h1>
+    <p class="tag">La tormenta avanza sobre Distrito Cero. Equípate, domina el terreno y sé el último androide en pie.</p>
+
+    <div id="loading" class="loading" role="status">
+      <div class="loadbar"><i id="loadfill"></i></div>
+      <span id="loadtext">Cargando recursos…</span>
+    </div>
+
+    <div class="difficulty-picker">
+      <span class="section-label" id="difficulty-label">Dificultad</span>
+      <div class="difficulty-options" role="group" aria-labelledby="difficulty-label">
+        <button type="button" data-difficulty="easy" aria-pressed="false"><i class="threat" aria-hidden="true"></i>Fácil</button>
+        <button type="button" data-difficulty="normal" aria-pressed="true"><i class="threat" aria-hidden="true"></i>Normal</button>
+        <button type="button" data-difficulty="hard" aria-pressed="false"><i class="threat" aria-hidden="true"></i>Difícil</button>
+      </div>
+      <p id="difficulty-description">Combate equilibrado, con rivales atentos y margen para reaccionar.</p>
+    </div>
+
+    <div class="menu-pickers-row">
+      <div class="player-picker">
+        <label class="section-label" for="player-count">Jugadores</label>
+        <select id="player-count" aria-describedby="player-count-note">
+          <option value="2">2 jugadores</option><option value="10">10 jugadores</option>
+          <option value="25">25 jugadores</option><option value="50" selected>50 jugadores</option>
+          <option value="75">75 jugadores</option><option value="100">100 jugadores</option>
+        </select>
+        <p id="player-count-note">Tú y 49 bots. Se aplica al empezar la partida.</p>
+      </div>
+
+      <div class="quality-picker">
+        <span class="section-label" id="menu-quality-label-title">Calidad gráfica</span>
+        <div class="segmented" id="menu-quality-options" role="group" aria-labelledby="menu-quality-label-title">
+          <button type="button" data-quality="baja" aria-pressed="false">Baja</button>
+          <button type="button" data-quality="equilibrio" aria-pressed="true">Equilibrio</button>
+          <button type="button" data-quality="alta" aria-pressed="false">Alta</button>
+        </div>
+        <p class="quality-hint">Equilibrio optimiza FPS y batería en móvil.</p>
+      </div>
+    </div>
+
+    <span class="section-label">Modo de juego</span>
+    <div class="modes">
+      <button class="mode" data-mode="build">
+        <span class="msub">Con construcción</span>
+        <span class="mname">FORJA</span>
+        <span class="mdesc">Levanta muros, rampas y suelos de luz sólida para cubrirte y ganar altura.</span>
+        <span class="mgo">Jugar</span>
+      </button>
+      <button class="mode" data-mode="nobuild">
+        <span class="msub">Sin construcción</span>
+        <span class="mname">ASALTO</span>
+        <span class="mdesc">Solo puntería, movimiento y la cobertura de la ciudad. Más obstáculos en el mapa.</span>
+        <span class="mgo">Jugar</span>
+      </button>
+    </div>
+
+    <div class="options">
+      <button id="opt-sound" class="chip" aria-haspopup="dialog" data-open-settings="sound">Ajustes</button>
+      <button id="menu-fullscreen" class="chip" type="button">
+        <svg class="chip-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
+        <span id="menu-fs-label">Pantalla completa</span>
+      </button>
+      <button id="menu-offline" class="chip" type="button" aria-pressed="false">
+        <svg class="chip-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.99 5.99 0 0 0 0 14a6 6 0 0 0 6 6h13a5 5 0 0 0 .35-9.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/></svg>
+        <span id="menu-offline-label">Modo Offline</span>
+      </button>
+      <button id="menu-mute" class="chip" type="button" aria-pressed="false">
+        <svg class="chip-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4h4l5 5V5L7 10H3zm13.5 2A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+        <span id="menu-mute-label">Música: ON</span>
+      </button>
+      <button id="menu-install" class="chip accent hidden" type="button">Instalar App</button>
+      <button id="menu-exit" class="chip danger" type="button" aria-label="Salir del juego">
+        <svg class="chip-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3h8a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-8v-2h8V5h-8V3zm-1.4 4.4L4 12l4.6 4.6 1.4-1.4L7.8 13H16v-2H7.8l2.2-2.2-1.4-1.4z"/></svg>
+        <span>Salir</span>
+      </button>
+    </div>
+    <p id="coarse-note" class="hidden"></p>
+  </main>
+  <p class="menu-foot"><span id="version">V: 1.8.6</span> · Bravo One · Distrito Cero</p>
+</div>
+
+<div id="ios-install-modal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="ios-install-title">
+  <div class="panel small glass">
+    <p class="section-label">Instalar App</p>
+    <h2 id="ios-install-title" style="font-size:28px;">iPhone / iPad</h2>
+    <p class="sound-description">1. Toca el botón <strong>Compartir</strong> en Safari.<br>2. Selecciona <strong>Añadir a pantalla de inicio</strong> para abrirlo a pantalla completa.</p>
+    <button id="ios-install-close" class="btn" type="button">Entendido</button>
+  </div>
+</div>
+
+<div id="curtain" class="hidden" role="status" aria-live="polite">
+  <div class="curtain-box">
+    <p class="section-label">Bravo One</p>
+    <b id="curtain-title">DESPLEGANDO</b>
+    <div class="curtain-bar"><i></i></div>
+    <span id="curtain-tip"></span>
+  </div>
+</div>
+
+<div id="pause" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+  <div class="panel small glass">
+    <p class="section-label">Partida detenida</p>
+    <h2 id="pause-title">EN PAUSA</h2>
+    <p id="pause-status"></p>
+    <button id="resume" class="btn">Continuar</button>
+    <button id="pause-hud" class="btn ghost" aria-haspopup="dialog" data-open-settings="hud">Personalizar mandos</button>
+    <button id="pause-sound" class="btn ghost" aria-haspopup="dialog" data-open-settings="sound">Ajustes</button>
+    <button id="pause-controls" class="btn ghost" aria-haspopup="dialog" data-open-settings="controls">Controles</button>
+    <button id="quit" class="btn ghost danger">Salir al menú</button>
+  </div>
+</div>
+
+<div id="end" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="endtitle">
+  <div class="panel result glass">
+    <p class="section-label" id="endkicker">Partida terminada</p>
+    <h2 id="endtitle">VICTORIA</h2>
+    <p id="endsub"></p>
+    <div id="endrank"><span>Puesto</span><b id="endplace">1</b><span id="endof">de 50</span></div>
+    <p id="endrecord" class="hidden"></p>
+    <dl id="endstats">
+      <div><dt>Bajas</dt><dd data-stat="kills">0</dd></div>
+      <div><dt>Daño infligido</dt><dd data-stat="damageDealt">0</dd></div>
+      <div><dt>Precisión</dt><dd data-stat="accuracy" data-unit=" %">0 %</dd></div>
+      <div><dt>Tiros a la cabeza</dt><dd data-stat="headshots">0</dd></div>
+      <div><dt>Baja más lejana</dt><dd data-stat="longestKill" data-unit=" m">0 m</dd></div>
+      <div><dt>Tiempo en pie</dt><dd data-stat="timeAlive">0:00</dd></div>
+      <div><dt>Daño recibido</dt><dd data-stat="damageTaken">0</dd></div>
+      <div><dt>Máquinas destruidas</dt><dd data-stat="machines">0</dd></div>
+    </dl>
+    <p id="endkiller"></p>
+    <div class="row">
+      <button id="again" class="btn">Jugar otra vez</button>
+      <button id="tomenu" class="btn ghost">Cambiar de modo</button>
+      <button id="end-exit" class="btn ghost danger exit-btn" type="button" aria-label="Salir del juego">
+        <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3h8a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-8v-2h8V5h-8V3zm-1.4 4.4L4 12l4.6 4.6 1.4-1.4L7.8 13H16v-2H7.8l2.2-2.2-1.4-1.4z"/></svg>
+        <span>Salir</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<div id="sound-menu" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="sound-title">
+  <div class="panel sound-panel glass">
+    <div class="sound-heading">
+      <div><p class="section-label">Sistema</p><h2 id="sound-title">AJUSTES</h2></div>
+      <button id="sound-close" class="chip" aria-label="Cerrar ajustes">Cerrar <kbd>Esc</kbd></button>
+    </div>
+    <div id="settings-tabs" role="tablist" aria-label="Secciones de ajustes">
+      <button type="button" role="tab" data-tab="sound" id="tab-sound" aria-controls="panel-sound" aria-selected="true">Sonido</button>
+      <button type="button" role="tab" data-tab="video" id="tab-video" aria-controls="panel-video" aria-selected="false" tabindex="-1">Vídeo</button>
+      <button type="button" role="tab" data-tab="controls" id="tab-controls" aria-controls="panel-controls" aria-selected="false" tabindex="-1">Controles</button>
+      <button type="button" role="tab" data-tab="hud" id="tab-hud" aria-controls="panel-hud" aria-selected="false" tabindex="-1">Mandos</button>
+      <button type="button" role="tab" data-tab="game" id="tab-game" aria-controls="panel-game" aria-selected="false" tabindex="-1">Juego</button>
+    </div>
+
+    <section id="panel-sound" data-panel="sound" role="tabpanel" aria-labelledby="tab-sound">
+      <p class="sound-description">El volumen general llega al 300 %: por encima del 100 % amplifica todo el sonido. Cada categoría se ajusta aparte y los cambios se guardan solos.</p>
+      <div id="sound-sliders"></div>
+      <button type="button" class="switch" id="opt-music" data-toggle="music" aria-pressed="true"><span>Música<small>La del menú y la de la partida</small></span><i></i></button>
+      <button id="sound-reset" class="btn ghost slim">Restablecer sonido</button>
+    </section>
+
+    <section id="panel-video" data-panel="video" role="tabpanel" aria-labelledby="tab-video" class="hidden">
+      <div class="setting">
+        <span class="setting-name" id="quality-label">Calidad gráfica</span>
+        <div class="segmented" id="quality-options" role="group" aria-labelledby="quality-label">
+          <button type="button" data-quality="baja" aria-pressed="false">Baja</button>
+          <button type="button" data-quality="equilibrio" aria-pressed="true">Equilibrio</button>
+          <button type="button" data-quality="alta" aria-pressed="false">Alta</button>
+        </div>
+        <p class="setting-note" id="quality-note">Sombras, luces, lluvia, posprocesado y distancia de dibujado. Se aplica al empezar la próxima partida; la resolución de las texturas, al recargar la página.</p>
+      </div>
+      <div id="video-sliders" class="slider-group"></div>
+      <button type="button" class="switch" id="opt-flash" data-toggle="flashes" aria-pressed="true"><span>Destellos<small>Relámpagos que iluminan la escena. Quítalos si te molestan los fogonazos</small></span><i></i></button>
+      <button type="button" class="switch" id="opt-screenfx" data-toggle="screenFx" aria-pressed="true"><span>Efectos de pantalla<small>Lluvia en la lente, interferencias, barrido de líneas y sacudida de color</small></span><i></i></button>
+    </section>
+
+    <section id="panel-controls" data-panel="controls" role="tabpanel" aria-labelledby="tab-controls" class="hidden">
+      <div id="controls-sliders" class="slider-group"></div>
+      <button type="button" class="switch" id="opt-touch-hud" data-toggle="touchHud" aria-pressed="true"><span>Controles táctiles en pantalla<small>Joystick, botones de combate y barra Forja para móvil o tablet</small></span><i></i></button>
+      <button type="button" class="switch" id="opt-invert" data-toggle="invertY" aria-pressed="false"><span>Invertir eje Y<small>Mover el dedo o ratón hacia delante baja la mira</small></span><i></i></button>
+      <div class="controls">
+        <div><kbd>Joystick</kbd> / <kbd>WASD</kbd> Moverse y esprintar</div>
+        <div><kbd>Arrastrar</kbd> / <kbd>Ratón</kbd> Apuntar cámara</div>
+        <div><kbd>Fuego</kbd> / <kbd>Clic izq.</kbd> Disparar o construir</div>
+        <div><kbd>Mira</kbd> / <kbd>Clic der.</kbd> Apuntar con zoom</div>
+        <div><kbd>Saltar</kbd> / <kbd>Espacio</kbd> Saltar y trepar bordes</div>
+        <div><kbd>Agachar</kbd> / <kbd>C</kbd> Agacharse o deslizarse</div>
+        <div><kbd>Forja</kbd> / <kbd>Q F Z</kbd> Muro, rampa y suelo</div>
+        <div><kbd>E</kbd> / Botón contextual: recoger o abrir</div>
+        <div><kbd>R</kbd> Recargar · <kbd>1–5</kbd> Cambiar hueco</div>
+        <div><kbd>Mochila</kbd> / <kbd>Tab</kbd> Ordenar o soltar</div>
+      </div>
+    </section>
+
+    <section id="panel-hud" data-panel="hud" role="tabpanel" aria-labelledby="tab-hud" class="hidden">
+      <p class="sound-description">Mueve, separa y cambia el tamaño de cada botón en pantalla al estilo Free Fire o PUBG. Se guarda por separado para orientación vertical y horizontal.</p>
+      <button type="button" id="open-hud-editor" class="btn">Personalizar posición de mandos</button>
+      <div id="hud-sliders" class="slider-group" style="margin-top:18px;"></div>
+      <button type="button" id="hud-reset-all" class="btn ghost slim">Restablecer posiciones táctiles</button>
+    </section>
+
+    <section id="panel-game" data-panel="game" role="tabpanel" aria-labelledby="tab-game" class="hidden">
+      <div id="game-sliders" class="slider-group"></div>
+      <div class="setting">
+        <span class="setting-name" id="cross-label">Color de la mira</span>
+        <div class="swatches" id="cross-options" role="group" aria-labelledby="cross-label"></div>
+      </div>
+      <button type="button" class="switch" id="opt-fps" data-toggle="showFps" aria-pressed="false"><span>Mostrar FPS<small>Fotogramas por segundo, en la esquina superior derecha</small></span><i></i></button>
+      <p class="setting-note" id="records-line"></p>
+      <div class="row panel-actions">
+        <button id="open-credits" class="btn ghost slim" type="button">Créditos</button>
+        <button id="settings-reset" class="btn ghost slim" type="button">Restablecer vídeo, controles y juego</button>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div id="credits-modal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="credits-title">
+  <div class="panel small glass">
+    <p class="section-label">Bravo One · V: 1.8.6</p>
+    <h2 id="credits-title" style="font-size:30px;">CRÉDITOS</h2>
+    <p class="credits-author">Creado por Ricardo Nuñez. Desde Argentina con ❤️</p>
+    <p class="sound-description"><strong>Bravo One</strong> está optimizado para navegador de celular, APK y escritorio en pantalla completa, con mandos táctiles personalizables, modos Forja y Asalto, isla de 840 × 840 m y modo offline.</p>
+    <button id="credits-close" class="btn" type="button">Cerrar</button>
+  </div>
+</div>
+
+<div id="exit-modal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="exit-title">
+  <div class="panel small glass">
+    <p class="section-label">Bravo One</p>
+    <h2 id="exit-title" style="font-size:30px;">SESIÓN CERRADA</h2>
+    <p class="sound-description">Puedes cerrar esta pestaña o ventana para salir del juego.</p>
+    <button id="exit-cancel" class="btn" type="button">Volver al menú</button>
+  </div>
+</div>
+<script type="module" src="/js/main.js"></script>
+<script type="module" src="/src/main.tsx"></script>
+</body>
+</html>

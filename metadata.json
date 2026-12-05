@@ -1,0 +1,6 @@
+{
+  "name": "Anillo Cero",
+  "description": "Battle royale 3D ciberpunk bajo la lluvia para navegador de escritorio y móvil, con modos Forja y Asalto.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
